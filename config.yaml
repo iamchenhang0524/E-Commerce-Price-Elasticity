@@ -1,0 +1,108 @@
+# ============================================================
+# E-Commerce Price Elasticity & Subsidy ROI Optimization
+# Configuration File
+# ============================================================
+
+# --- Data ---
+data:
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  synthetic:
+    n_categories: 10
+    n_items_per_category: 30
+    start_date: "2018-01-01"
+    end_date: "2022-12-31"
+    base_elasticity_range: [-1.5, -0.3]       # regular item-level true elasticity
+    super_elastic_share: 0.25                  # fraction of items that are highly elastic
+    super_elasticity_range: [-3.5, -2.0]       # highly elastic items (can yield +ROI)
+    promo_lift_mean: 0.15
+    promo_lift_std: 0.08
+    trend_annual_growth: 0.03
+    seasonality_amplitude: 0.20
+    noise_std: 0.10
+    seed: 42
+
+# --- Splitting ---
+split:
+  train_end: "2020-12-31"
+  val_end: "2021-12-31"
+  test_end: "2022-12-31"
+
+# --- Feature Engineering ---
+features:
+  lag_days: [1, 7, 14, 28]
+  rolling_windows: [7, 14, 28]
+  price_lag_days: [1, 7]
+  cyclical: true
+
+# --- Demand Forecasting ---
+demand_model:
+  objective: "regression"
+  metric: "rmse"
+  boosting_type: "gbdt"
+  num_leaves: 63
+  learning_rate: 0.05
+  feature_fraction: 0.8
+  bagging_fraction: 0.8
+  bagging_freq: 5
+  min_data_in_leaf: 50
+  num_iterations: 2000
+  early_stopping_rounds: 100
+  verbose: -1
+  seed: 42
+  target: "log1p_sales"
+
+# --- DML / Causal ---
+dml:
+  n_folds: 5
+  treatment: "log_price"
+  outcome: "log1p_sales"
+  elasticity_clip_min: -5.0
+  elasticity_clip_max: 0.1
+  random_state: 42
+  # If econml is available, these are used for LinearDML
+  use_econml: true
+  model_t:
+    n_estimators: 300
+    num_leaves: 31
+    learning_rate: 0.05
+    verbose: -1
+  model_y:
+    n_estimators: 500
+    num_leaves: 63
+    learning_rate: 0.05
+    verbose: -1
+
+# --- Subsidy / Strategy ---
+subsidy:
+  discount_candidates: [0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30]
+  budget_fraction: 0.05  # budget as fraction of total baseline GMV
+  category_margins:
+    cat_0: 0.45
+    cat_1: 0.52
+    cat_2: 0.35
+    cat_3: 0.58
+    cat_4: 0.40
+    cat_5: 0.55
+    cat_6: 0.30
+    cat_7: 0.60
+    cat_8: 0.48
+    cat_9: 0.42
+  uniform_discount: 0.15  # for Uniform Discount strategy
+
+# --- Visualization ---
+viz:
+  figures_dir: "reports/figures"
+  dpi: 150
+  style: "seaborn-v0_8-whitegrid"
+  palette: "viridis"
+
+# --- Output ---
+output:
+  models_dir: "models"
+  reports_dir: "reports"
+  elasticity_file: "models/elasticity_estimates.parquet"
+  policy_comparison_file: "reports/policy_comparison.csv"
+  demand_model_file: "models/demand_model.pkl"
+  feature_importance_file: "reports/feature_importance.csv"
